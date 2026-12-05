@@ -1,0 +1,1 @@
+{"name":"jammie-duel","version":"0.1.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"start":"node --env-file-if-exists=.env server.mjs","dev":"node --watch --env-file-if-exists=.env server.mjs"},"dependencies":{"sharp":"0.34.5"}}
