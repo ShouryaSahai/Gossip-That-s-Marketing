@@ -53,7 +53,7 @@ export function validateReasonClient(text: string): {
     };
   }
 
-  if (/\b\d{7,}\b/.test(trimmed.replace(/[\s()-]/g, ''))) {
+  if (/\+?\d[\d\s().-]{6,}\d/.test(trimmed)) {
     return {
       ok: false,
       wordCount,
