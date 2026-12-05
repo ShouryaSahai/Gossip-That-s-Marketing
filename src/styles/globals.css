@@ -1,0 +1,75 @@
+@import "./faces.css";
+@import "./jammie.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 44px minimum tap target helper for primary interactive elements */
+  a,
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--jam-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px var(--focus);
+  }
+}
+
+.font-display-jam {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 0.94;
+}
+
+.font-mono-jam {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.jammie-logo-dark {
+  display: none;
+}
+
+[data-theme="dark"] .jammie-logo-light {
+  display: none;
+}
+
+[data-theme="dark"] .jammie-logo-dark {
+  display: block;
+}
+
+/* Reduced motion rule from design.jammie.ai/agents.md:
+   nothing moves; opacity fades up to 150ms stay. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-property: opacity !important;
+    transition-duration: var(--rm-fade, 150ms) !important;
+  }
+}
