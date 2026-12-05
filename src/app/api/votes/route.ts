@@ -1,16 +1,25 @@
-import { NextResponse } from 'next/server';
-import type { ApiErrorResponse } from '@/lib/contracts';
+import { ipHash, limited } from '@/lib/server/guard';
+import { body, failed, json, oops, originOf, tooMany } from '@/lib/server/http';
+import { castVote } from '@/lib/server/duel';
+import { RATE_LIMITS } from '@/lib/config';
 
-/**
- * POST /api/votes (PRD section 7)
- * Owner: Sujay (branch: feat/api)
- * TODO: validate 20-30 word reason, run rule + Gemini moderation, enforce 1 vote per guest/duel
- * and 20 votes/hour/guest+IP rate limit, compute taste type + rarity, return VoteResultResponse.
- */
-export async function POST() {
-  const body: ApiErrorResponse = {
-    error: 'not implemented yet — feat/api (sujay)',
-    code: 'SERVER_ERROR',
-  };
-  return NextResponse.json(body, { status: 501 });
+export const dynamic = 'force-dynamic';
+
+/** POST /api/votes: 20 to 30 word reason, one vote per guest per duel, taste type, rarity, points. */
+export async function POST(req: Request) {
+  try {
+    const ip = ipHash(req);
+    const b = await body(req);
+    if (limited('vote-ip:' + ip, RATE_LIMITS.VOTES_PER_HOUR) || limited('vote-guest:' + String(b.guestId).slice(0, 64), RATE_LIMITS.VOTES_PER_HOUR)) {
+      return tooMany();
+    }
+    const r = await castVote(
+      { slug: b.slug, guestId: b.guestId, choice: b.choice, chip: b.chip, reason: b.reason, refCode: b.refCode, rewrite: b.rewrite, ipHash: ip },
+      originOf(req),
+    );
+    if (!r.ok) return failed(r);
+    return json(r.result);
+  } catch (e) {
+    return oops(e);
+  }
 }
