@@ -1,16 +1,27 @@
-import { NextResponse } from 'next/server';
-import type { ApiErrorResponse } from '@/lib/contracts';
+import { limited, ipHash } from '@/lib/server/guard';
+import { body, failed, json, oops, originOf, tooMany } from '@/lib/server/http';
+import { createDuel } from '@/lib/server/duel';
+import { RATE_LIMITS } from '@/lib/config';
+import type { CreateDuelResponse } from '@/lib/contracts';
 
-/**
- * POST /api/duels (PRD section 7)
- * Owner: Sujay (branch: feat/api)
- * TODO: validate category + options (max 140 chars), run rule + Gemini moderation,
- * enforce 5 duels/hour/IP rate limit, insert into Supabase `duels`, return CreateDuelResponse.
- */
-export async function POST() {
-  const body: ApiErrorResponse = {
-    error: 'not implemented yet — feat/api (sujay)',
-    code: 'SERVER_ERROR',
-  };
-  return NextResponse.json(body, { status: 501 });
+export const dynamic = 'force-dynamic';
+
+/** POST /api/duels: rules + ai moderation, 5 duels per hour per ip, returns the two links. */
+export async function POST(req: Request) {
+  try {
+    if (limited('duel:' + ipHash(req), RATE_LIMITS.DUELS_PER_HOUR)) return tooMany();
+    const b = await body(req);
+    const r = await createDuel({ category: b.category, optionA: b.optionA, optionB: b.optionB, optionC: b.optionC });
+    if (!r.ok) return failed(r);
+    const origin = originOf(req);
+    const res: CreateDuelResponse = {
+      slug: r.slug,
+      adminToken: r.adminToken,
+      publicUrl: `${origin}/d/${r.slug}`,
+      resultsUrl: `${origin}/r/${r.adminToken}`,
+    };
+    return json(res, 201);
+  } catch (e) {
+    return oops(e);
+  }
 }

@@ -163,6 +163,12 @@ export async function resolveShareCardPayload(
   voteId: string,
   searchParams: URLSearchParams
 ): Promise<ShareCardPayload | null> {
+  if (voteId !== 'demo' && !hasSupabaseConfig()) {
+    // no supabase: duels made through our own api live in the local store (.data/db.json)
+    const { localCardPayload } = await import('./server/duel');
+    const local = await localCardPayload(voteId).catch(() => null);
+    if (local) return local;
+  }
   if (voteId !== 'demo' && hasSupabaseConfig()) {
     if (!UUID_REGEX.test(voteId)) {
       return null;
@@ -240,6 +246,11 @@ export async function resolveOgDuelPayload(
   slug: string,
   searchParams: URLSearchParams
 ): Promise<OgDuelPayload | null> {
+  if (slug !== 'demo' && !hasSupabaseConfig()) {
+    const { localOgPayload } = await import('./server/duel');
+    const local = await localOgPayload(slug).catch(() => null);
+    if (local) return local;
+  }
   if (slug !== 'demo' && hasSupabaseConfig()) {
     if (!SLUG_REGEX.test(slug)) {
       return null;

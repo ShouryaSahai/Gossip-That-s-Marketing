@@ -1,24 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server';
-import type { ApiErrorResponse } from '@/lib/contracts';
+import { NextRequest } from 'next/server';
 import { MOCK_DUEL_RESULTS } from '@/lib/mock-data';
+import { results } from '@/lib/server/duel';
+import { fail, failed, json, oops } from '@/lib/server/http';
 
-/**
- * GET /api/results/[adminToken] (PRD section 7)
- * Owner: Sujay (branch: feat/api)
- * TODO: fetch duel by admin_token, tally votes + chips, regenerate cached Gemini summary
- * (with keyword fallback if DAILY_AI_CAP hit or AI fails) when >=5 approved reasons & >=3 new.
- */
-export async function GET(
-  _request: NextRequest,
-  context: { params: Promise<{ adminToken: string }> }
-) {
-  const { adminToken } = await context.params;
-  if (adminToken === 'demo') {
-    return NextResponse.json(MOCK_DUEL_RESULTS);
+export const dynamic = 'force-dynamic';
+
+/** GET /api/results/[adminToken]: split, themes, cached summary (regenerates when 3 new reasons land). */
+export async function GET(_req: NextRequest, context: { params: Promise<{ adminToken: string }> }) {
+  try {
+    const { adminToken } = await context.params;
+    if (adminToken === 'demo') return json(MOCK_DUEL_RESULTS);
+    const r = await results(adminToken);
+    if (!r) return failed(fail(404, 'NOT_FOUND', "that results link doesn't work."));
+    return json(r);
+  } catch (e) {
+    return oops(e);
   }
-  const body: ApiErrorResponse = {
-    error: 'not implemented yet — feat/api (sujay)',
-    code: 'SERVER_ERROR',
-  };
-  return NextResponse.json(body, { status: 501 });
 }

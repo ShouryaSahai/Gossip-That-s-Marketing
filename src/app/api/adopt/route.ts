@@ -1,15 +1,16 @@
-import { NextResponse } from 'next/server';
-import type { ApiErrorResponse } from '@/lib/contracts';
+import { body, failed, json, oops } from '@/lib/server/http';
+import { actOnRewrite } from '@/lib/server/duel';
 
-/**
- * POST /api/adopt (P1, PRD section 7)
- * Owner: Sujay (branch: feat/api)
- * TODO: verify adminToken, adopt/hide/report rewrite, award +10 points on adopt.
- */
-export async function POST() {
-  const body: ApiErrorResponse = {
-    error: 'not implemented yet (P1) — feat/api (sujay)',
-    code: 'SERVER_ERROR',
-  };
-  return NextResponse.json(body, { status: 501 });
+export const dynamic = 'force-dynamic';
+
+/** POST /api/adopt (P1): the maker adopts (+10 points to the writer), hides or reports a rewrite. */
+export async function POST(req: Request) {
+  try {
+    const b = await body(req);
+    const r = await actOnRewrite({ adminToken: b.adminToken, rewriteId: b.rewriteId, action: b.action });
+    if (!r.ok) return failed(r);
+    return json(r);
+  } catch (e) {
+    return oops(e);
+  }
 }

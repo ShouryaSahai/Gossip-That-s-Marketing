@@ -290,7 +290,7 @@ export async function GET(
                     color: '#0D0F12',
                   }}
                 >
-                  +{payload.points} points
+                  {`+${payload.points} points`}
                 </div>
               </div>
             </div>
